@@ -1,4 +1,4 @@
-# Navalha Barbearia – Agendamento Online em Angular
+# Navalha Barbearia – Agendamento Online 
 
 Sistema de agendamento para barbearia: o cliente escolhe os serviços, o barbeiro e um horário livre,
 e o barbeiro acompanha a agenda do dia em um painel.
