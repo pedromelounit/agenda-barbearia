@@ -1,0 +1,57 @@
+<div class="container estreito">
+  <h1>Meus horários</h1>
+  <p class="sub">Digite o WhatsApp que você usou no agendamento.</p>
+
+  <form class="busca" (ngSubmit)="buscar()">
+    <input
+      name="telefone"
+      [ngModel]="telefone()"
+      (ngModelChange)="telefone.set($event); buscou.set(false)"
+      placeholder="(79) 99999-9999"
+      inputmode="numeric"
+    />
+    <button class="btn" type="submit">Buscar</button>
+  </form>
+
+  @if (buscou()) {
+    @if (agendamentos().length === 0) {
+      <div class="vazio">
+        <p>Nenhum agendamento encontrado para esse número.</p>
+        <a routerLink="/" class="btn">Agendar agora</a>
+      </div>
+    } @else {
+      @if (proximos().length) {
+        <h2>Próximos</h2>
+        @for (a of proximos(); track a.id) {
+          <div class="cartao">
+            <div class="data">
+              <strong>{{ hora(a.inicio) }}</strong>
+              <small>{{ dataExtenso(a.data) }}</small>
+            </div>
+            <div class="detalhes">
+              <strong>{{ nomesServicos(a.servicos) }}</strong>
+              <span>com {{ nomeBarbeiro(a.barbeiroId) }} · {{ a.valor | currency: 'BRL' }}</span>
+            </div>
+            <button class="cancelar" (click)="cancelar(a)">Cancelar</button>
+          </div>
+        }
+      }
+
+      @if (anteriores().length) {
+        <h2>Histórico</h2>
+        @for (a of anteriores(); track a.id) {
+          <div class="cartao apagado">
+            <div class="data">
+              <strong>{{ hora(a.inicio) }}</strong>
+              <small>{{ dataExtenso(a.data) }}</small>
+            </div>
+            <div class="detalhes">
+              <strong>{{ nomesServicos(a.servicos) }}</strong>
+              <span>{{ a.status === 'cancelado' ? 'Cancelado' : 'Concluído' }}</span>
+            </div>
+          </div>
+        }
+      }
+    }
+  }
+</div>

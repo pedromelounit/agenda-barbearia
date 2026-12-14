@@ -1,0 +1,192 @@
+<section class="hero">
+  <div class="container">
+    <span class="selo">Aracaju · Desde 2019</span>
+    <h1>Seu horário em menos de 1 minuto.</h1>
+    <p>Escolha o serviço, o barbeiro e um horário livre. Sem ligação, sem esperar resposta.</p>
+  </div>
+</section>
+
+<div class="container corpo">
+  @if (etapa() < 5) {
+    <ol class="passos">
+      @for (nomePasso of ['Serviço', 'Barbeiro', 'Horário', 'Confirmar']; track nomePasso; let i = $index) {
+        <li [class.atual]="etapa() === i + 1" [class.feito]="etapa() > i + 1">
+          <span>{{ i + 1 }}</span>{{ nomePasso }}
+        </li>
+      }
+    </ol>
+  }
+
+  @if (erro()) {
+    <p class="alerta">{{ erro() }}</p>
+  }
+
+  <div class="layout" [class.cheio]="etapa() === 5">
+    <div class="painel">
+      @switch (etapa()) {
+        @case (1) {
+          <h2>O que vamos fazer hoje?</h2>
+          <p class="sub">Pode escolher mais de um serviço.</p>
+
+          <div class="servicos">
+            @for (s of servicos; track s.id) {
+              <button class="servico" [class.marcado]="selecionados().includes(s.id)" (click)="alternarServico(s.id)">
+                <span class="check"></span>
+                <span class="nome">{{ s.nome }}</span>
+                <span class="tempo">{{ s.duracao }} min</span>
+                <span class="preco">{{ s.preco | currency: 'BRL' }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="rodape">
+            <button class="btn" [disabled]="selecionados().length === 0" (click)="irPara(2)">Continuar</button>
+          </div>
+        }
+
+        @case (2) {
+          <h2>Com quem você quer cortar?</h2>
+
+          <div class="barbeiros">
+            <button class="barbeiro" [class.marcado]="barbeiroId() === null" (click)="escolherBarbeiro(null)">
+              <span class="avatar qualquer">?</span>
+              <strong>Qualquer um</strong>
+              <small>Mais horários disponíveis</small>
+            </button>
+            @for (b of barbeiros; track b.id) {
+              <button class="barbeiro" [class.marcado]="barbeiroId() === b.id" (click)="escolherBarbeiro(b.id)">
+                <span class="avatar">{{ b.foto }}</span>
+                <strong>{{ b.nome }}</strong>
+                <small>{{ b.especialidade }}</small>
+              </button>
+            }
+          </div>
+
+          <div class="rodape">
+            <button class="btn-link" (click)="irPara(1)">← Voltar</button>
+          </div>
+        }
+
+        @case (3) {
+          <h2>Escolha o dia e o horário</h2>
+          <p class="sub">Mostrando horários com {{ duracaoTotal() }} minutos livres.</p>
+
+          <div class="dias">
+            @for (d of dias(); track d.iso) {
+              <button
+                class="dia"
+                [class.marcado]="data() === d.iso"
+                [disabled]="!d.disponivel"
+                (click)="escolherData(d.iso)"
+              >
+                <small>{{ nomeDia(d.dia) }}</small>
+                <strong>{{ d.dia.getDate() }}</strong>
+                <small>{{ d.fechado ? 'fechado' : !d.disponivel ? 'lotado' : dataCurta(d.dia).split(' ')[1] }}</small>
+              </button>
+            }
+          </div>
+
+          @if (data()) {
+            @for (turno of turnos(); track turno.nome) {
+              <h3>{{ turno.nome }}</h3>
+              <div class="horarios">
+                @for (h of turno.horarios; track h.inicio) {
+                  <button
+                    class="horario"
+                    [class.marcado]="horario()?.inicio === h.inicio"
+                    (click)="horario.set(h)"
+                  >
+                    {{ hora(h.inicio) }}
+                  </button>
+                }
+              </div>
+            } @empty {
+              <p class="sub">Nenhum horário livre nesse dia. Tente outra data.</p>
+            }
+          } @else {
+            <p class="sub dica">Selecione um dia acima para ver os horários.</p>
+          }
+
+          <div class="rodape">
+            <button class="btn-link" (click)="irPara(2)">← Voltar</button>
+            <button class="btn" [disabled]="!horario()" (click)="irPara(4)">Continuar</button>
+          </div>
+        }
+
+        @case (4) {
+          <h2>Quase lá! Seus dados</h2>
+
+          <label>
+            Nome
+            <input [ngModel]="nome()" (ngModelChange)="nome.set($event)" placeholder="Como podemos te chamar?" />
+          </label>
+          <label>
+            WhatsApp
+            <input
+              [ngModel]="telefone()"
+              (ngModelChange)="formatarTelefone($event)"
+              placeholder="(79) 99999-9999"
+              inputmode="numeric"
+            />
+          </label>
+          <p class="sub">Usamos o número só para lembrar você do horário.</p>
+
+          <div class="rodape">
+            <button class="btn-link" (click)="irPara(3)">← Voltar</button>
+            <button class="btn" [disabled]="!dadosValidos()" (click)="confirmar()">Confirmar agendamento</button>
+          </div>
+        }
+
+        @case (5) {
+          @if (confirmado(); as a) {
+            <div class="sucesso">
+              <div class="icone">✓</div>
+              <h2>Horário confirmado, {{ a.cliente.split(' ')[0] }}!</h2>
+              <p class="sub">Chegue com 5 minutos de antecedência.</p>
+
+              <div class="ticket">
+                <div><small>Quando</small><strong>{{ dataExtenso(a.data) }} · {{ hora(a.inicio) }}</strong></div>
+                <div><small>Barbeiro</small><strong>{{ nomeBarbeiro(a.barbeiroId) }}</strong></div>
+                <div><small>Serviço</small><strong>{{ nomesServicos() }}</strong></div>
+                <div><small>Valor</small><strong>{{ a.valor | currency: 'BRL' }}</strong></div>
+              </div>
+
+              <div class="acoes-sucesso">
+                <a class="btn whats" [href]="linkWhatsapp()" target="_blank">Avisar no WhatsApp</a>
+                <a class="btn secundario" routerLink="/meus-horarios">Ver meus horários</a>
+              </div>
+              <button class="btn-link" (click)="novoAgendamento()">Fazer outro agendamento</button>
+            </div>
+          }
+        }
+      }
+    </div>
+
+    @if (etapa() < 5) {
+      <aside class="resumo">
+        <h4>Resumo</h4>
+        @if (selecionados().length === 0) {
+          <p class="sub">Nenhum serviço escolhido ainda.</p>
+        } @else {
+          <ul>
+            @for (s of servicos; track s.id) {
+              @if (selecionados().includes(s.id)) {
+                <li><span>{{ s.nome }}</span><span>{{ s.preco | currency: 'BRL' }}</span></li>
+              }
+            }
+          </ul>
+          <dl>
+            <dt>Duração</dt><dd>{{ duracaoTotal() }} min</dd>
+            @if (etapa() > 2) {
+              <dt>Barbeiro</dt><dd>{{ horario() ? nomeBarbeiro(horario()!.barbeiroId) : nomeBarbeiro(barbeiroId()) }}</dd>
+            }
+            @if (data()) {
+              <dt>Data</dt><dd>{{ dataExtenso(data()) }}{{ horario() ? ' · ' + hora(horario()!.inicio) : '' }}</dd>
+            }
+          </dl>
+          <div class="total"><span>Total</span><strong>{{ valorTotal() | currency: 'BRL' }}</strong></div>
+        }
+      </aside>
+    }
+  </div>
+</div>

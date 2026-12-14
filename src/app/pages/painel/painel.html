@@ -1,0 +1,76 @@
+<div class="container">
+  <div class="topo">
+    <div>
+      <span class="selo">Área do barbeiro</span>
+      <h1>Agenda · {{ dataExtenso(data()) }}</h1>
+    </div>
+
+    <div class="filtro">
+      <button [class.ativo]="!filtroBarbeiro()" (click)="filtroBarbeiro.set(null)">Todos</button>
+      @for (b of todosBarbeiros; track b.id) {
+        <button [class.ativo]="filtroBarbeiro() === b.id" (click)="filtroBarbeiro.set(b.id)">{{ b.nome }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="dias">
+    @for (d of dias; track d.iso) {
+      <button [class.ativo]="data() === d.iso" (click)="data.set(d.iso)">
+        {{ nomeDia(d.dia) }} <strong>{{ d.dia.getDate() }}</strong>
+      </button>
+    }
+  </div>
+
+  <div class="cards">
+    <div class="card"><small>Atendimentos</small><strong>{{ resumo().atendimentos }}</strong></div>
+    <div class="card"><small>Concluídos</small><strong>{{ resumo().concluidos }}</strong></div>
+    <div class="card"><small>Previsto no dia</small><strong>{{ resumo().previsto | currency: 'BRL' }}</strong></div>
+    <div class="card destaque"><small>Recebido</small><strong>{{ resumo().recebido | currency: 'BRL' }}</strong></div>
+  </div>
+
+  <div class="colunas" [style.--colunas]="barbeirosVisiveis().length">
+    @for (b of barbeirosVisiveis(); track b.id) {
+      <div class="coluna">
+        <div class="cabeca">
+          <span class="avatar">{{ b.foto }}</span>
+          <div>
+            <strong>{{ b.nome }}</strong>
+            <small>{{ doBarbeiro(b.id).length }} na agenda</small>
+          </div>
+        </div>
+
+        @if (!trabalha(b.id)) {
+          <p class="vazio">Folga / fechado</p>
+        } @else {
+          @for (a of doBarbeiro(b.id); track a.id) {
+            <div class="item" [class]="a.status">
+              <div class="hora">
+                {{ hora(a.inicio) }}
+                <small>{{ hora(a.inicio + a.duracao) }}</small>
+              </div>
+              <div class="info">
+                <strong>{{ a.cliente }}</strong>
+                <span>{{ nomesServicos(a.servicos) }}</span>
+                <span class="valor">{{ a.valor | currency: 'BRL' }}</span>
+
+                @if (a.status === 'agendado') {
+                  <div class="botoes">
+                    <button class="ok" (click)="mudarStatus(a.id, 'concluido')">Concluir</button>
+                    <button (click)="mudarStatus(a.id, 'cancelado')">Cancelar</button>
+                  </div>
+                } @else {
+                  <div class="botoes">
+                    <span class="tag">{{ a.status === 'concluido' ? 'Concluído' : 'Cancelado' }}</span>
+                    <button (click)="mudarStatus(a.id, 'agendado')">Desfazer</button>
+                  </div>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="vazio">Nenhum horário marcado</p>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>
